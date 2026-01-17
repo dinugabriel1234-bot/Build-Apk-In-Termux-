@@ -1,0 +1,74 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -e
+
+echo "=== Termux Android Build Environment Setup ==="
+
+# 1️⃣ Update system
+echo "Updating Termux packages..."
+pkg update -y
+pkg upgrade -y
+
+# 2️⃣ Install basic utilities
+echo "Installing basic tools..."
+pkg install -y git wget unzip curl nano
+
+# 3️⃣ Install OpenJDK 17
+echo "Installing OpenJDK 17..."
+pkg install -y openjdk-17
+export JAVA_HOME=$PREFIX
+export PATH=$JAVA_HOME/bin:$PATH
+
+# 4️⃣ Install QEMU from .deb files
+echo "Installing QEMU from .deb files..."
+QEMU_DEB_DIR="$HOME/Desktop/Build-Apk-In-Termux"
+pkg install "$QEMU_DEB_DIR/qemu-common_4.2.1_aarch64.deb" \
+            "$QEMU_DEB_DIR/qemu-utils-4.2.1_aarch64.deb" \
+            "$QEMU_DEB_DIR/qemu-system-x86-64-headless-4.2.1_aarch64.deb"
+
+# Check QEMU installation
+which qemu-x86_64
+qemu-x86_64 --version
+
+# 5️⃣ Setup wrapper aapt2 (assume aapt2_64 and wrapper are already in Tools/bin)
+echo "Setting up aapt2 wrapper..."
+mkdir -p ~/Desktop/Tools/bin
+# Put your aapt2_64 and wrapper script here manually if not already
+export PATH=$HOME/Desktop/Tools/bin:$PATH
+export AAPT2_DISABLE_DAEMON=true
+
+# 6️⃣ Install Gradle 8.6
+echo "Installing Gradle 8.6..."
+mkdir -p ~/Desktop/Tools/gradle
+cd ~/Desktop/Tools/gradle
+wget https://services.gradle.org/distributions/gradle-8.6-bin.zip -O gradle-8.6-bin.zip
+unzip -q gradle-8.6-bin.zip
+rm gradle-8.6-bin.zip
+export PATH=$HOME/Desktop/Tools/gradle/gradle-8.6/bin:$PATH
+
+# 7️⃣ Global Gradle properties
+echo "Configuring global gradle.properties..."
+mkdir -p ~/.gradle
+cat <<'EOF' > ~/.gradle/gradle.properties
+org.gradle.caching=true
+android.aapt2FromMavenOverride=
+android.enableAapt2Daemon=false
+EOF
+
+# 8️⃣ Add PATH permanently
+echo "Adding Tools/bin and Gradle to PATH permanently..."
+echo 'export PATH=$HOME/Desktop/Tools/bin:$HOME/Desktop/Tools/gradle/gradle-8.6/bin:$PATH' >> ~/.profile
+source ~/.profile
+
+# 9️⃣ Final verification
+echo "=== Verifying installations ==="
+echo "JAVA:"
+java -version
+echo "Gradle:"
+gradle --version
+echo "QEMU:"
+qemu-x86_64 --version
+echo "aapt2 wrapper:"
+which aapt2
+aapt2 version
+
+echo "=== Setup complete! You can now use Termux to build Android projects ==="
